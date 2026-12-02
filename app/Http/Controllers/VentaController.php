@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Venta;
 use App\Models\Cliente;
+use App\Models\Direccion;
+use App\Models\Venta;
 use App\Models\DetalleVenta;
 use App\Models\Envio;
-use App\Models\Producto;
 use App\Models\TipoPago;
-use Illuminate\Support\Facades\DB;
+use App\Models\Producto;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class VentaController extends Controller
 {
@@ -19,7 +21,7 @@ class VentaController extends Controller
      */
     public function index(Request $request)
     {
-        $ventas = Venta::with(['cliente', 'tipoPago', 'envio'])
+        $ventas = Venta::with(['cliente', 'tipoPago', 'envio', 'abonos'])
             ->whereHas('envio', fn ($e) => $e->whereNull('no_guia'))
             ->when($request->buscar, function ($query, $buscar) {
                 $query->where(function ($q) use ($buscar) {
@@ -53,49 +55,68 @@ class VentaController extends Controller
     {
         $request->validate($this->reglas());
 
-        DB::transaction(function () use ($request){
+        // Totales
+        $subtotal   = collect($request->productos)->sum(fn ($l) => $l['cantidad'] * $l['precio']);
+        $costoEnvio = $request->boolean('con_envio') ? config('tienda.costo_envio') : 0;
+        $total      = $subtotal + $costoEnvio;
+
+        // Encargo y anticipo
+        $esEncargo = TipoPago::findOrFail($request->tipo_pago_id)->nombre === 'encargo';
+        $anticipo  = $esEncargo ? (float) $request->anticipo : 0;
+
+        if ($esEncargo && !is_numeric($request->anticipo)) {
+            throw ValidationException::withMessages(['anticipo' => 'Escriba el anticipo (puede ser 0).']);
+        }
+        if ($anticipo > $total) {
+            throw ValidationException::withMessages(['anticipo' => 'El anticipo no puede ser mayor al total.']);
+        }
+
+        DB::transaction(function () use ($request, $total, $costoEnvio, $anticipo) {
             $cliente = Cliente::create([
                 'nombre_cliente' => $request->nombre_cliente,
-                'telefono' =>$request->telefono,
+                'telefono'       => $request->telefono,
             ]);
-            $cliente->direccion()->create([
+
+            Direccion::create([
+                'cliente_id'   => $cliente->id,
+                'referencia'   => $request->referencia,
                 'departamento' => $request->departamento,
-                'municipio' => $request->municipio,
-                'referencia' => $request->referencia,
+                'municipio'    => $request->municipio,
             ]);
+
             $venta = Venta::create([
-                'cliente_id' => $cliente->id,
-                'tipo_pago_id' => $request->tipo_pago_id,
-                'fecha'=> now(),
-                'notas' => $request->notas,
-                'total' => 0.
+                'cliente_id'    => $cliente->id,
+                'tipo_pago_id'  => $request->tipo_pago_id,
+                'fecha'         => now(),
+                'notas'         => $request->notas,
+                'costo_envio'   => $costoEnvio,
+                'total'         => $total,
             ]);
 
-
-            $total = 0;
             foreach ($request->productos as $linea) {
-                $subtotal = $linea['cantidad'] * $linea['precio'];
-                $total += $subtotal;
                 DetalleVenta::create([
-                    'venta_id' => $venta->id,
-                    'producto_id' => $linea['producto_id'],
-                    'cantidad' => $linea['cantidad'],
-                    'color' => mb_strtolower(trim($linea['color'])),
-                    'precio' => $linea['precio'],
-                    'subtotal' => $subtotal,
+                    'venta_id'         => $venta->id,
+                    'producto_id'      => $linea['producto_id'],
+                    'cantidad'         => $linea['cantidad'],
+                    'color'            => $linea['color'] ?? null,
+                    'precio'           => $linea['precio'],
+                    'subtotal'         => $linea['cantidad'] * $linea['precio'],
                     'detalle_producto' => $linea['detalle_producto'] ?? null,
                 ]);
             }
-            $venta->update(['total' => $total]);
 
             Envio::create([
                 'venta_id' => $venta->id,
-                'estado' => 'Pendiente',
+                'estado'   => 'Pendiente',
             ]);
-        });
-        return redirect()->route('ventas.index')->with('success', 'Venta creada exitosamente.');
-    }
 
+            if ($anticipo > 0) {
+                $venta->abonos()->create(['monto' => $anticipo, 'fecha' => now()]);
+            }
+        });
+
+        return redirect()->route('ventas.index')->with('success', 'Venta registrada correctamente.');
+    }
     /**
      * Display the specified resource.
      */
@@ -217,6 +238,8 @@ class VentaController extends Controller
             'productos.*.color' => 'required|string|max:50',
             'productos.*.precio' => 'required|numeric|min:0',
             'productos.*.detalle_producto' => 'nullable|string|max:255',
+            'con_envio' => 'nullable|boolean',
+            'anticipo'  => 'nullable|numeric|min:0',
         ];
     }
     private function coloresDisponibles(): array
@@ -232,6 +255,34 @@ class VentaController extends Controller
             ->sort()
             ->values()
             ->all();
+    }
+
+    public function abonar(Request $request, Venta $venta)
+    {
+        abort_unless($venta->esEncargo(), 404);
+        $request->validate(['monto' => 'required|numeric|min:0.01']);
+
+        if ($request->monto > $venta->saldo) {
+            return back()->with('error', 'El abono no puede ser mayor a lo que falta: Q' . number_format($venta->saldo, 2));
+        }
+
+        $venta->abonos()->create(['monto' => $request->monto, 'fecha' => now()]);
+        $venta->load('abonos');
+
+        return back()->with('success', $venta->saldo > 0
+            ? 'Abono registrado. Falta Q' . number_format($venta->saldo, 2)
+            : 'Abono registrado. El pago quedó completo.');
+    }
+
+    public function pagoCompleto(Venta $venta)
+    {
+        abort_unless($venta->esEncargo(), 404);
+
+        if ($venta->saldo > 0) {
+            $venta->abonos()->create(['monto' => $venta->saldo, 'fecha' => now()]);
+        }
+
+        return back()->with('success', 'Pago completado. Ya puede registrar el número de guía.');
     }
 }
 

@@ -77,6 +77,10 @@ class EnvioController extends Controller
 
     public function completar(Envio $envio)
     {
+        if ($envio->venta->saldo > 0) {
+            return redirect()->route('ventas.index')
+                ->with('error', 'Este encargo tiene saldo pendiente. Complete el pago antes de enviarlo.');
+        }
         $envio->load(['venta.cliente.direccion', 'venta.tipoPago', 'venta.detalleVentas.producto']);
 
         return view('envios.completar', compact('envio'));
@@ -84,6 +88,10 @@ class EnvioController extends Controller
 
     public function guardar(Request $request, Envio $envio)
     {
+        if ($envio->venta->saldo > 0) {
+            return redirect()->route('ventas.index')
+                ->with('error', 'Este encargo tiene saldo pendiente. Complete el pago antes de enviarlo.');
+        }
         $request->validate([
             'no_guia' => 'required|string|max:50',
             'fecha' => 'required|date',
