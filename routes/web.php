@@ -16,3 +16,5 @@ Route::patch('envios/{envio}/entregado', [EnvioController::class, 'entregado'])-
 Route::get('/', [InicioController::class, 'index'])->name('inicio');
 Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.index');
 Route::get('reportes/pdf', [ReporteController::class, 'pdf'])->name('reportes.pdf');
+Route::post('ventas/{venta}/abonos', [VentaController::class, 'abonar'])->name('ventas.abonar');
+Route::post('ventas/{venta}/pago-completo', [VentaController::class, 'pagoCompleto'])->name('ventas.pagoCompleto');

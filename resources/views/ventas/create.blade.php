@@ -5,7 +5,7 @@
 @section('contenido')
 
 <style>
-    .venta { max-width: 1100px; margin: auto; }
+    .venta { max-width: 1400px; margin: auto; }
     .caja {
         background: white;
         border: 1px solid #999;
@@ -13,7 +13,7 @@
         padding: 20px;
         margin-bottom: 20px;
     }
-    .form-label { font-size: 14px; }
+    .form-label { font-size: 0.9rem; }
 </style>
 
 <div class="venta">
@@ -51,12 +51,23 @@
                     <select name="tipo_pago_id" class="form-select" required>
                         <option value="" disabled selected>Seleccione el Tipo de Pago</option>
                         @foreach ($tiposPago as $tipo)
-                            <option value="{{ $tipo->id }}">
+                            <option value="{{ $tipo->id }}"
+                                    data-encargo="{{ $tipo->nombre === 'encargo' ? '1' : '0' }}"
+                                    @selected(old('tipo_pago_id') == $tipo->id)>
                                 {{ ucfirst(str_replace('_', ' ', $tipo->nombre)) }}
                             </option>
                         @endforeach
                     </select>
-                </div> 
+                </div>
+                <div class="col-md-6 d-none" id="bloque-anticipo">
+                    <label class="form-label">Anticipo (Q)</label>
+                    <input type="number" name="anticipo" id="anticipo" class="form-control"
+                        min="0" step="0.01" placeholder="Ej: 100.00" value="{{ old('anticipo') }}">
+                </div>
+                <div class="col-md-6 d-none" id="bloque-falta">
+                    <label class="form-label">Falta por pagar (Q)</label>
+                    <input type="text" id="falta" class="form-control" readonly>
+                </div>
 
                 <div class="col-md-6">
                     <label class="form-label">Departamento</label>
@@ -109,6 +120,13 @@
                     class="btn btn-success btn-sm">
                 + Agregar Nuevo Producto
             </button>
+            <div class="form-check mt-3">
+                <input class="form-check-input" type="checkbox" name="con_envio" id="con_envio" value="1"
+                    {{ old('con_envio') ? 'checked' : '' }}>
+                <label class="form-check-label" for="con_envio">
+                    + Envío (Q{{ number_format(config('tienda.costo_envio'), 2) }})
+                </label>
+            </div>
 
             <div class="text-end mt-3">
                 <strong>Total: Q. <span id="total-venta">0.00</span></strong>
@@ -215,17 +233,41 @@ function agregarLinea() {
     calcularTotal();
 }
 
+const COSTO_ENVIO = {{ config('tienda.costo_envio') }};
+const selectPago  = document.querySelector('[name="tipo_pago_id"]');
+const chkEnvio    = document.getElementById('con_envio');
+const inAnticipo  = document.getElementById('anticipo');
+
+function esEncargo() {
+    return selectPago.selectedOptions[0]?.dataset.encargo === '1';
+}
+
 function calcularTotal() {
     let total = 0;
-
-    document.querySelectorAll('.linea-producto').forEach(linea => {
-        let cantidad = parseFloat(linea.querySelector('.cantidad').value) || 0;
-        let precio = parseFloat(linea.querySelector('.precio').value) || 0;
-        total += cantidad * precio;
+    document.querySelectorAll('.linea-producto').forEach(l => {
+        total += (parseFloat(l.querySelector('.cantidad').value) || 0) *
+                 (parseFloat(l.querySelector('.precio').value) || 0);
     });
+    if (chkEnvio.checked) total += COSTO_ENVIO;
 
     document.getElementById('total-venta').textContent = total.toFixed(2);
+    const falta = total - (parseFloat(inAnticipo.value) || 0);
+    document.getElementById('falta').value = falta.toFixed(2);
 }
+
+function actualizarEncargo() {
+    const ver = esEncargo();
+    document.getElementById('bloque-anticipo').classList.toggle('d-none', !ver);
+    document.getElementById('bloque-falta').classList.toggle('d-none', !ver);
+    inAnticipo.disabled = !ver;     // si está oculto, no se envía
+    inAnticipo.required = ver;
+    calcularTotal();
+}
+
+selectPago.addEventListener('change', actualizarEncargo);
+chkEnvio.addEventListener('change', calcularTotal);
+inAnticipo.addEventListener('input', calcularTotal);
+actualizarEncargo();
 
 document.getElementById('btn-agregar-producto')
     .addEventListener('click', agregarLinea);

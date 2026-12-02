@@ -48,4 +48,17 @@
     </div>
 
     <a href="{{ route('ventas.index') }}" class="btn btn-secondary">Regresar</a>
+
+    @if ($venta->costo_envio > 0)
+        <p>Envío: Q{{ number_format($venta->costo_envio, 2) }}</p>
+    @endif
+    @if ($venta->esEncargo())
+        <p>Abonado: Q{{ number_format($venta->abonos->sum('monto'), 2) }}
+        · Falta: Q{{ number_format($venta->saldo, 2) }}</p>
+        <ul>
+            @foreach ($venta->abonos as $a)
+                <li>{{ $a->fecha->format('d/m/Y') }}: Q{{ number_format($a->monto, 2) }}</li>
+            @endforeach
+        </ul>
+    @endif
 @endsection

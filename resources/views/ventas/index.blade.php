@@ -28,61 +28,67 @@
         </div>
     </form>
 
-    <table class="table table-bordered bg-white align-middle">
-        <thead>
-            <tr>
-                <th>Nombre</th>
-                <th>No. Guía</th>
-                <th>Total</th>
-                <th>Tipo de pago</th>
-                <th style="width: 300px">Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($ventas as $venta)
+    <div class="table-responsive">
+        <table class="table table-bordered bg-white align-middle">
+            <thead>
                 <tr>
-                    <td>{{ $venta->cliente->nombre_cliente }}</td>
-                    <td>{{ $venta->envio->no_guia ?? '—' }}</td>
-                    <td>Q{{ number_format($venta->total, 2) }}</td>
-                    <td>{{ ucfirst(str_replace('_', ' ', $venta->tipoPago->nombre)) }}</td>
-                    <td>
-                        <a href="{{ route('ventas.edit', $venta) }}" class="btn btn-sm btn-primary">Editar</a>
-                        @if ($venta->envio)
-                            <a href="{{ route('envios.completar', $venta->envio) }}" class="btn btn-sm btn-info">Completar</a>
-                        @endif
-                        <a href="{{ route('ventas.show', $venta) }}" class="btn btn-sm btn-warning">Ver</a>
-                        <button type="button" class="btn btn-sm btn-danger"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalEliminar"
-                                data-form-action="{{ route('ventas.destroy', $venta) }}">
-                            Borrar
-                        </button>
-                    </td>
+                    <th>Nombre</th>
+                    <th>No. Guía</th>
+                    <th>Total</th>
+                    <th>Tipo de pago</th>
+                    <th class="text-nowrap" style="width: 1%;">Acciones</th>
                 </tr>
-            @empty
-                <tr><td colspan="5" class="text-muted">No se encontraron ventas.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse ($ventas as $venta)
+                    <tr>
+                        <td>{{ $venta->cliente->nombre_cliente }}</td>
+                        <td>{{ $venta->envio->no_guia ?? '—' }}</td>
+                        <td>Q{{ number_format($venta->total, 2) }}</td>
 
-    <div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Alerta</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">¿Desea eliminar esta venta?</div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
-                    <form id="formEliminar" method="POST">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-danger">Sí</button>
-                    </form>
-                </div>
-            </div>
-        </div>
+                        <td>
+                            {{ ucfirst(str_replace('_', ' ', $venta->tipoPago->nombre)) }}
+                            @if ($venta->esEncargo() && $venta->saldo > 0)
+                                <div>
+                                    <span class="badge bg-danger">Falta Q{{ number_format($venta->saldo, 2) }}</span>
+                                </div>
+                            @endif
+                        </td>
+
+                        <td class="text-nowrap">
+                            <div class="d-flex gap-1">
+
+                                @if ($venta->esEncargo() && $venta->saldo > 0)
+                                    <button type="button" class="btn btn-sm btn-success"
+                                            data-bs-toggle="modal" data-bs-target="#modalAbono"
+                                            data-action="{{ route('ventas.abonar', $venta) }}"
+                                            data-pago-completo="{{ route('ventas.pagoCompleto', $venta) }}"
+                                            data-saldo="{{ number_format($venta->saldo, 2, '.', '') }}"
+                                            data-cliente="{{ $venta->cliente->nombre_cliente }}">
+                                        Abonar
+                                    </button>
+                                @else
+                                    <a href="{{ route('envios.completar', $venta->envio) }}"
+                                    class="btn btn-sm btn-info">Completar</a>
+                                @endif
+
+                                <a href="{{ route('ventas.show', $venta) }}" class="btn btn-sm btn-warning">Ver</a>
+                                <a href="{{ route('ventas.edit', $venta) }}" class="btn btn-sm btn-primary">Editar</a>
+
+                                <button type="button" class="btn btn-sm btn-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalEliminar"
+                                        data-form-action="{{ route('ventas.destroy', $venta) }}">
+                                    Borrar
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="text-muted">No se encontraron ventas.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
 
     <script>
@@ -90,5 +96,45 @@
             document.getElementById('formEliminar')
                 .setAttribute('action', event.relatedTarget.getAttribute('data-form-action'));
         });
+    </script>
+    <div class="modal fade" id="modalAbono" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title">Abono de <span id="abono-cliente"></span></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+            <p>Falta por pagar: <strong>Q<span id="abono-saldo"></span></strong></p>
+            <form method="POST" id="form-abono">
+            @csrf
+            <label class="form-label">Monto del abono (Q)</label>
+            <div class="input-group">
+                <input type="number" name="monto" id="abono-monto" class="form-control"
+                    min="0.01" step="0.01" required placeholder="Ej: 50.00">
+                <button class="btn btn-primary">Registrar abono</button>
+            </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <form method="POST" id="form-completo">
+            @csrf
+            <button class="btn btn-success">Pago completado</button>
+            </form>
+        </div>
+        </div>
+    </div>
+    </div>
+
+    <script>
+    document.getElementById('modalAbono').addEventListener('show.bs.modal', e => {
+        const b = e.relatedTarget;
+        document.getElementById('form-abono').action     = b.dataset.action;
+        document.getElementById('form-completo').action  = b.dataset.pagoCompleto;
+        document.getElementById('abono-saldo').textContent   = b.dataset.saldo;
+        document.getElementById('abono-cliente').textContent = b.dataset.cliente;
+        const m = document.getElementById('abono-monto');
+        m.max = b.dataset.saldo; m.value = '';
+    });
     </script>
 @endsection
