@@ -5,6 +5,13 @@
 
 @section('contenido')
     <h3 class="mb-4">Ventas</h3>
+    <form method="GET" action="{{ route('ventas.etiquetas') }}" target="_blank"
+        class="d-flex gap-2 mb-3" style="max-width: 420px;">
+        <input type="date" name="fecha" class="form-control" value="{{ now()->toDateString() }}">
+        <button type="submit" class="btn btn-success text-nowrap">
+            <i class="bi bi-printer"></i> Exportar etiquetas
+        </button>
+    </form>
 
     <form method="GET" action="{{ route('ventas.index') }}" class="row g-2 mb-3">
         <div class="col-md-6">
@@ -29,7 +36,7 @@
     </form>
 
     <div class="table-responsive">
-        <table class="table table-bordered bg-white align-middle">
+        <table class="table table-bordered align-middle">
             <thead>
                 <tr>
                     <th>Nombre</th>
@@ -89,6 +96,26 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+
+    <div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Alerta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">¿Desea eliminar esta venta?</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No</button>
+                    <form id="formEliminar" method="POST">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger">Sí</button>
+                    </form>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,20 +10,32 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 
     <style>
+        <script>
+            (function () {
+                try {
+                    document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('tema') || 'light');
+                } catch (e) {}
+            })();
+        </script>
+
         /* boton del menu lateral */
         .btn-menu {
-            font-size: 25px;
             border: none;
             background: transparent;
-            color: white;
             padding: 5px 12px;
+            cursor: pointer;
         }
-
+        .icono-menu {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;     /* recorta sin deformar */
+            border-radius: 50%;    /* círculo; quítalo si la quieres cuadrada */
+            display: block;
+        }
         .btn-menu:hover {
             background-color: rgba(255,255,255,0.1);
             border-radius: 5px;
         }
-
         /* menu lateral */
         .offcanvas { width: 320px !important; }
 
@@ -74,29 +86,56 @@
         /* Separación entre los elementos de la leyenda */
         .apexcharts-legend-series   { margin: 8px 0 !important; }
         .apexcharts-legend-marker   { width: 16px !important; height: 16px !important; }
+
+        [data-bs-theme="dark"] .apexcharts-title-text,
+        [data-bs-theme="dark"] .apexcharts-subtitle-text,
+        [data-bs-theme="dark"] .apexcharts-text { fill: #e9ecef !important; }
+
+        [data-bs-theme="dark"] .apexcharts-legend-text { color: #e9ecef !important; }
+
+        [data-bs-theme="dark"] .offcanvas {
+            background-color: #212529;
+            color: #f8f9fa;
+        }
+
+        [data-bs-theme="dark"] .offcanvas .list-group-item,
+        [data-bs-theme="dark"] .offcanvas a {
+            background-color: transparent;
+            color: #f8f9fa !important;
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        [data-bs-theme="dark"] .offcanvas .list-group-item:hover,
+        [data-bs-theme="dark"] .offcanvas a:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
     </style>
 </head>
 
-<body class="bg-light">
+<body class="bg-body-tertiary">
 
     <!-- barra superior -->
     <nav class="navbar navbar-dark bg-dark">
         <div class="container-fluid px-3 px-lg-4">
 
             <!-- Botón del menú lateral -->
-            <button 
-                class="btn-menu"
-                type="button"
-                data-bs-toggle="offcanvas"
-                data-bs-target="#menuLateral"
-                aria-controls="menuLateral">
-                ☰
+            <button class="btn-menu me-2"
+                    type="button"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#menuLateral"
+                    aria-controls="menuLateral"
+                    aria-label="Abrir menú">
+
+                <img src="{{ asset('images/tipicos.jpg') }}" class="icono-menu" alt="Menú">
             </button>
 
             <!-- titulo o nombre del sistema -->
-            <a class="navbar-brand" href="{{ route('productos.index') }}">
+            <a class="navbar-brand" href="{{ route('inicio') }}">
                 Típicos Catarina
             </a>
+            <button type="button" id="btn-tema" class="btn btn-outline-light btn-sm ms-auto" title="Cambiar tema">
+                <i id="icono-tema" class="bi bi-moon-stars-fill"></i>
+            </button>
 
         </div>
     </nav>
@@ -164,7 +203,29 @@
         @yield('contenido')
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+    <script>
+        const btnTema   = document.getElementById('btn-tema');
+        const iconoTema = document.getElementById('icono-tema');
+
+        function pintarIcono(tema) {
+            iconoTema.className = tema === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+        }
+
+        // Al cargar: toma el tema guardado, sin volver a guardarlo
+        let temaInicial = 'light';
+        try { temaInicial = localStorage.getItem('tema') || 'light'; } catch (e) {}
+        document.documentElement.setAttribute('data-bs-theme', temaInicial);
+        pintarIcono(temaInicial);
+
+        // Al presionar: cambia y guarda
+        btnTema.addEventListener('click', () => {
+            const nuevo = document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-bs-theme', nuevo);
+            pintarIcono(nuevo);
+            try { localStorage.setItem('tema', nuevo); } catch (e) {}
+        });
+    </script>
 </body>
 </html>
