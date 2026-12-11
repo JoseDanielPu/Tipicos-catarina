@@ -34,6 +34,9 @@
             <tr>
                 @foreach ($fila as $venta)
                     <td class="etq">
+                        <div class="rotulo">Nombre</div>
+                        <div class="valor">{{ $venta->cliente->nombre_cliente ?? '' }}</div>
+
                         <div class="rotulo">Departamento</div>
                         <div class="valor">{{ $venta->cliente->direccion->departamento ?? '' }}</div>
 
@@ -46,7 +49,7 @@
                         <div class="rotulo">Teléfono</div>
                         <div class="valor">{{ $venta->cliente->telefono }}</div>
 
-                        <div class="rotulo">Descripción</div>
+                        <div class="rotulo">Nota</div>
                         <div style="font-size: 10px; max-height: 1.6cm; overflow: hidden;">
                             <div class="valor">{{ $venta->notas }}</div>
                         </div>

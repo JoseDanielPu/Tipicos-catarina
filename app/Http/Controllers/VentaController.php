@@ -303,5 +303,13 @@ class VentaController extends Controller
             ->setPaper('letter')
             ->stream("etiquetas-{$fecha}.pdf");
     }
+    public function etiquetasVerificar(Request $request)
+    {
+        $datos = $request->validate(['fecha' => 'required|date']);
+
+        return response()->json([
+            'total' => Venta::whereDate('fecha', $datos['fecha'])->count(),
+        ]);
+    }
 }
 

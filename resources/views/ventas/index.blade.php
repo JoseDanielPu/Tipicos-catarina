@@ -4,8 +4,13 @@
 
 
 @section('contenido')
-    <h3 class="mb-4">Ventas</h3>
-    <form method="GET" action="{{ route('ventas.etiquetas') }}" target="_blank"
+    <div id="alerta-etiquetas" class="alert alert-warning d-none d-flex justify-content-between align-items-center"
+        role="alert" style="max-width: 520px;">
+        <span id="alerta-etiquetas-texto"></span>
+        <button type="button" class="btn-close" id="cerrar-alerta-etiquetas" aria-label="Cerrar"></button>
+    </div>
+
+    <form id="form-etiquetas" method="GET" action="{{ route('ventas.etiquetas') }}" target="_blank"
         class="d-flex gap-2 mb-3" style="max-width: 420px;">
         <input type="date" name="fecha" class="form-control" value="{{ now()->toDateString() }}">
         <button type="submit" class="btn btn-success text-nowrap">
@@ -163,5 +168,49 @@
         const m = document.getElementById('abono-monto');
         m.max = b.dataset.saldo; m.value = '';
     });
+    </script>
+
+    <script>
+        const formEtiquetas   = document.getElementById('form-etiquetas');
+        const alertaEtiquetas = document.getElementById('alerta-etiquetas');
+        const textoAlerta     = document.getElementById('alerta-etiquetas-texto');
+        const inputFecha      = formEtiquetas.querySelector('[name="fecha"]');
+
+        function mostrarAlerta(mensaje) {
+            textoAlerta.textContent = mensaje;
+            alertaEtiquetas.classList.remove('d-none');
+        }
+
+        document.getElementById('cerrar-alerta-etiquetas')
+            .addEventListener('click', () => alertaEtiquetas.classList.add('d-none'));
+
+        inputFecha.addEventListener('change', () => alertaEtiquetas.classList.add('d-none'));
+
+        formEtiquetas.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            alertaEtiquetas.classList.add('d-none');
+
+            const fecha = inputFecha.value;
+            if (!fecha) {
+                mostrarAlerta('Seleccione una fecha para exportar.');
+                return;
+            }
+
+            try {
+                const url = `{{ route('ventas.etiquetas.verificar') }}?fecha=${encodeURIComponent(fecha)}`;
+                const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const datos = await resp.json();
+
+                if (datos.total === 0) {
+                    const [a, m, d] = fecha.split('-');
+                    mostrarAlerta(`No hubo ventas el ${d}/${m}/${a}. Verifique la fecha seleccionada.`);
+                    return;
+                }
+            } catch (error) {
+                // Si la consulta falla, se deja pasar al PDF y el servidor valida igual
+            }
+
+            formEtiquetas.submit();
+        });
     </script>
 @endsection
