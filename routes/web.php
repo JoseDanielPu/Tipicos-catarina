@@ -8,6 +8,9 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ReporteController;
 
 Route::resource('productos', ProductoController::class)->only(['index', 'store', 'destroy']);
+Route::get('ventas/etiquetas/verificar', [VentaController::class, 'etiquetasVerificar'])->name('ventas.etiquetas.verificar');
+Route::get('ventas/etiquetas', [VentaController::class, 'etiquetas'])->name('ventas.etiquetas');
+Route::get('ventas/etiquetas', [VentaController::class, 'etiquetas'])->name('ventas.etiquetas');
 Route::resource('ventas', VentaController::class);
 Route::get('envios/{envio}/completar', [EnvioController::class, 'completar'])->name('envios.completar');
 Route::put('envios/{envio}/completar', [EnvioController::class, 'guardar'])->name('envios.guardar');

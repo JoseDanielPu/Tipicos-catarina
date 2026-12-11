@@ -37,7 +37,7 @@
 
     @if ($datos)
         <h5>Ventas del periodo ({{ $datos['desde']->format('d/m/Y') }} al {{ $datos['hasta']->format('d/m/Y') }})</h5>
-        <table class="table table-bordered bg-white mb-4">
+        <table class="table table-bordered mb-4">
             <thead>
                 <tr><th>Fecha</th><th>Cliente</th><th>Departamento</th><th>No. Guía</th><th>Tipo de pago</th><th class="text-end">Total</th></tr>
             </thead>

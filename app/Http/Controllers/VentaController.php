@@ -12,6 +12,7 @@ use App\Models\Producto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class VentaController extends Controller
 {
@@ -283,6 +284,32 @@ class VentaController extends Controller
         }
 
         return back()->with('success', 'Pago completado. Ya puede registrar el número de guía.');
+    }
+    public function etiquetas(Request $request)
+    {
+        $request->validate(['fecha' => 'nullable|date']);
+        $fecha = $request->input('fecha', now()->toDateString());
+
+        $ventas = Venta::with(['cliente.direccion', 'tipoPago', 'detalleVentas.producto'])
+            ->whereDate('fecha', $fecha)
+            ->orderBy('id')
+            ->get();
+
+        if ($ventas->isEmpty()) {
+            return back()->with('error', 'No hay ventas registradas el ' . \Carbon\Carbon::parse($fecha)->format('d/m/Y') . '.');
+        }
+
+        return Pdf::loadView('ventas.etiquetas', compact('ventas', 'fecha'))
+            ->setPaper('letter')
+            ->stream("etiquetas-{$fecha}.pdf");
+    }
+    public function etiquetasVerificar(Request $request)
+    {
+        $datos = $request->validate(['fecha' => 'required|date']);
+
+        return response()->json([
+            'total' => Venta::whereDate('fecha', $datos['fecha'])->count(),
+        ]);
     }
 }
 
