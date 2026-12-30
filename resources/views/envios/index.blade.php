@@ -55,7 +55,17 @@
                             <td>{{ $loop->iteration }}</td>
                             <td>{{ $envio->venta->cliente->nombre_cliente }}</td>
                             <td>{{ ucfirst(str_replace('_', ' ', $envio->venta->tipoPago->nombre)) }}</td>
-                            <td class="text-nowrap">@include('partials.guia', ['envio' => $envio])</td>
+                            <td class="text-nowrap">
+                                @include('partials.guia', ['envio' => $envio])
+
+                                @if ($envio->no_guia)
+                                    <a href="{{ route('envios.editar', $envio) }}"
+                                    class="btn btn-link btn-sm p-1 ms-1 align-baseline"
+                                    title="Editar guía" aria-label="Editar guía">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                @endif
+                            </td>
                             <td>Q{{ number_format($envio->venta->total, 2) }}</td>
                             <td>
                                 <span class="badge {{ $envio->estado === 'Entregado' ? 'bg-success' : 'bg-warning text-dark' }}">

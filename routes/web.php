@@ -21,3 +21,5 @@ Route::get('reportes', [ReporteController::class, 'index'])->name('reportes.inde
 Route::get('reportes/pdf', [ReporteController::class, 'pdf'])->name('reportes.pdf');
 Route::post('ventas/{venta}/abonos', [VentaController::class, 'abonar'])->name('ventas.abonar');
 Route::post('ventas/{venta}/pago-completo', [VentaController::class, 'pagoCompleto'])->name('ventas.pagoCompleto');
+Route::get('envios/{envio}/editar', [EnvioController::class, 'editar'])->name('envios.editar');
+Route::put('envios/{envio}/guia', [EnvioController::class, 'actualizarGuia'])->name('envios.actualizarGuia');

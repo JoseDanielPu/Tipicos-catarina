@@ -135,4 +135,35 @@ class EnvioController extends Controller
 
         return back()->with('success', 'Envío marcado como entregado.');
     }
+    private function reglasGuia(): array
+    {
+        return [
+            'no_guia' => [
+                'required', 'string', 'max:250',
+                function ($atributo, $valor, $fallar) {
+                    if (preg_match('#^[a-z][a-z0-9+.\-]*:#i', $valor) && !preg_match('#^https?://#i', $valor)) {
+                        $fallar('El link debe empezar con http:// o https://');
+                    }
+                },
+            ],
+        ];
+    }
+
+    public function editar(Envio $envio)
+    {
+        abort_unless($envio->no_guia, 404);   // solo se edita si ya tiene guía
+
+        $envio->load('venta.cliente');
+
+        return view('envios.editar', compact('envio'));
+    }
+
+    public function actualizarGuia(Request $request, Envio $envio)
+    {
+        $request->validate($this->reglasGuia());
+
+        $envio->update(['no_guia' => trim($request->no_guia)]);
+
+        return redirect()->route('envios.index')->with('success', 'Guía actualizada correctamente.');
+    }
 }
