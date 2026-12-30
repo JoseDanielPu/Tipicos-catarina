@@ -109,6 +109,13 @@
         [data-bs-theme="dark"] .offcanvas a:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
+        .icono-menu {
+            width: 52px;
+            height: 52px;
+            object-fit: cover;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
     </style>
 </head>
 
@@ -126,14 +133,15 @@
                     aria-controls="menuLateral"
                     aria-label="Abrir menú">
 
-                <img src="{{ asset('images/tipicos.jpg') }}" class="icono-menu" alt="Menú">
+                <i class="bi bi-three-dots-vertical"></i>
             </button>
 
             <!-- titulo o nombre del sistema -->
-            <a class="navbar-brand" href="{{ route('inicio') }}">
+            <a class="navbar-brand d-flex align-items-center" href="{{ route('inicio') }}">
+                <img src="{{ asset('images/tipicos.jpg') }}" class="icono-menu me-2" alt="Típicos Catarina">
                 Típicos Catarina
             </a>
-            <button type="button" id="btn-tema" class="btn btn-outline-light btn-sm ms-auto" title="Cambiar tema">
+                        <button type="button" id="btn-tema" class="btn btn-outline-light btn-sm ms-auto" title="Cambiar tema">
                 <i id="icono-tema" class="bi bi-moon-stars-fill"></i>
             </button>
 

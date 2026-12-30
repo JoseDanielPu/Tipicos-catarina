@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('envios', function (Blueprint $table) {
             $table->id();
             $table->foreignId('venta_id')->constrained('ventas');
-            $table->string('no_guia',50)->nullable();
+            $table->string('no_guia',250)->nullable();
             $table->string('estado',50)->default('Pendiente');
             $table->dateTime('fecha')->nullable();
             $table->timestamps();

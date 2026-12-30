@@ -13,10 +13,8 @@ class TipoPagoSeeder extends Seeder
      */
     public function run(): void
     {
-        $tipos = ['efectivo', 'transferencia', 'previo_deposito', 'contra_entrega'];
-
-        foreach ($tipos as $tipo) {
-            TipoPago::firstOrCreate(['nombre' => $tipo]);
+        foreach (['efectivo', 'transferencia', 'previo_deposito', 'contra_entrega', 'encargo'] as $nombre) {
+            TipoPago::firstOrCreate(['nombre' => $nombre]);
         }
     }
 }

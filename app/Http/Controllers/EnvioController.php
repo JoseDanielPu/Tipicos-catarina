@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Envio;
 use Illuminate\Http\Request;
+use App\Models\TipoPago;
 
 class EnvioController extends Controller
 {
@@ -12,19 +13,35 @@ class EnvioController extends Controller
      */
     public function index(Request $request)
     {
-        $envios = Envio::with('venta.cliente')
-            ->whereNotNull('no_guia')
-            ->when($request->buscar, function ($query, $buscar){
-                $query->where(function ($q) use ($buscar){
+        $envios = Envio::with(['venta.cliente', 'venta.tipoPago'])
+
+            // Con guía, o en efectivo (sin guía)
+            ->where(function ($q) {
+                $q->whereNotNull('no_guia')
+                ->orWhereHas('venta.tipoPago', fn ($t) => $t->where('nombre', 'efectivo'));
+            })
+
+            // Buscador: nombre del cliente o guía
+            ->when($request->buscar, function ($query, $buscar) {
+                $query->where(function ($q) use ($buscar) {
                     $q->where('no_guia', 'like', "%{$buscar}%")
                     ->orWhereHas('venta.cliente', fn ($c) => $c->where('nombre_cliente', 'like', "%{$buscar}%"));
                 });
-
             })
-            ->latest()
-            ->get();
 
-            return view('envios.index', compact('envios'));
+            // Filtro por tipo de pago
+            ->when($request->tipo_pago_id, function ($query, $id) {
+                $query->whereHas('venta', fn ($v) => $v->where('tipo_pago_id', $id));
+            })
+
+            // Filtro por estado
+            ->when($request->estado, fn ($query, $estado) => $query->where('estado', $estado))
+
+            ->get();   // deja aquí tu orden actual (latest, orderBy...) si lo tenías
+
+        $tiposPago = TipoPago::all();
+
+        return view('envios.index', compact('envios', 'tiposPago'));
     }
 
     /**
@@ -92,16 +109,26 @@ class EnvioController extends Controller
             return redirect()->route('ventas.index')
                 ->with('error', 'Este encargo tiene saldo pendiente. Complete el pago antes de enviarlo.');
         }
+
         $request->validate([
-            'no_guia' => 'required|string|max:50',
+            'no_guia' => [
+                'required', 'string', 'max:250',
+                function ($atributo, $valor, $fallar) {
+                    if (preg_match('#^[a-z][a-z0-9+.\-]*:#i', $valor) && !preg_match('#^https?://#i', $valor)) {
+                        $fallar('El link debe empezar con http:// o https://');
+                    }
+                },
+            ],
             'fecha' => 'required|date',
         ]);
 
-        $envio->update($request->only('no_guia', 'fecha'));
+        $envio->update([
+            'no_guia' => trim($request->no_guia),
+            'fecha'   => $request->fecha,
+        ]);
 
         return redirect()->route('envios.index')->with('success', 'Datos de envío guardados correctamente.');
     }
-
     public function entregado(Envio $envio)
     {
         $envio->update(['estado' => 'Entregado']);

@@ -24,6 +24,7 @@ class VentaController extends Controller
     {
         $ventas = Venta::with(['cliente', 'tipoPago', 'envio', 'abonos'])
             ->whereHas('envio', fn ($e) => $e->whereNull('no_guia'))
+            ->whereHas('tipoPago', fn ($t) => $t->where('nombre', '!=', 'efectivo')) 
             ->when($request->buscar, function ($query, $buscar) {
                 $query->where(function ($q) use ($buscar) {
                     $q->whereHas('cliente', fn ($c) => $c->where('nombre_cliente', 'like', "%{$buscar}%"))

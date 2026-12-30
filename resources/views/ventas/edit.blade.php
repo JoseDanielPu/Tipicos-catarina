@@ -7,8 +7,8 @@
 <style>
     .venta { max-width: 1400px; margin: auto; }
     .caja {
-        background: white;
-        border: 1px solid #999;
+        background: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;

@@ -44,6 +44,7 @@
         <table class="table table-bordered align-middle">
             <thead>
                 <tr>
+                    <th style="width: 1%;">#</th>
                     <th>Nombre</th>
                     <th>No. Guía</th>
                     <th>Total</th>
@@ -54,6 +55,7 @@
             <tbody>
                 @forelse ($ventas as $venta)
                     <tr>
+                        <td>{{ $loop->iteration }}</td>
                         <td>{{ $venta->cliente->nombre_cliente }}</td>
                         <td>{{ $venta->envio->no_guia ?? '—' }}</td>
                         <td>Q{{ number_format($venta->total, 2) }}</td>
@@ -97,7 +99,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="text-muted">No se encontraron ventas.</td></tr>
+                    <tr><td colspan="6" class="text-muted">No se encontraron ventas.</td></tr>
                 @endforelse
             </tbody>
         </table>

@@ -47,7 +47,7 @@
                         <td>{{ \Carbon\Carbon::parse($venta->fecha)->format('d/m/Y') }}</td>
                         <td>{{ $venta->cliente->nombre_cliente }}</td>
                         <td>{{ $venta->cliente->direccion->departamento ?? '—'}}</td>
-                        <td>{{ $venta->envio->no_guia ?? '—' }}</td>
+                        <td>{{ $venta->envio->guia_corta ?? ($venta->tipoPago->nombre === 'efectivo' ? 'En persona' : '—') }}</td>
                         <td>{{ ucfirst(str_replace('_', ' ', $venta->tipoPago->nombre)) }}</td>
                         <td class="text-end">Q{{ number_format($venta->total, 2) }}</td>
                     </tr>

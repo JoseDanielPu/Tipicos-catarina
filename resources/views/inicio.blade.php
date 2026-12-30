@@ -14,7 +14,7 @@
                 <div class="card h-100">
                     <div class="card-body">
                         <h6 class="mb-1">{{ $venta->cliente->nombre_cliente }}</h6>
-                        <div class="small text-muted">No. Guía: {{ $venta->envio->no_guia ?? 'Pendiente' }}</div>
+                        
                         <div class="mt-2">Total: <strong>Q{{ number_format($venta->total, 2) }}</strong></div>
                         @php
                             $colorPago = match ($venta->tipoPago->nombre) {
@@ -36,7 +36,7 @@
         @endforelse
     </div>
 
-    <h3 class="mb-3">Colores más vendidos <small class="text-muted fs-6">(este mes)</small></h3>
+    <h3 class="mb-3">Colores más Pedidos <small class="text-muted fs-6">(este mes)</small></h3>
     <form method="GET" action="{{ url('/') }}" class="mb-3">
         <select name="producto_id" class="form-select w-auto" onchange="this.form.submit()">
             <option value="">Todos los productos</option>
@@ -52,7 +52,7 @@
         <div class="card-body">
             @if ($grafica)
                 <div class="mb-2">
-                    <div class="fw-semibold">Unidades vendidas</div>
+                    <div class="fw-semibold">Unidades pedidas</div>
                     <div class="text-muted text-capitalize">{{ $nombreFiltro }}</div>
                 </div>
                 {!! $grafica->container() !!}
